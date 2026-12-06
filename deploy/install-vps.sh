@@ -11,12 +11,17 @@
 #   EMAIL       e-mail para o Let's Encrypt    (padrão: sem e-mail)
 #   ANTHROPIC_API_KEY  liga a IA (gravada em /etc/radia.env)
 #   PROXY       nginx | caddy | none           (padrão: detecta o que já existe)
+#   AUTO_UPDATE 1 = a VPS se atualiza sozinha a cada 2 min com o que entrar na branch (padrão: 1)
 #
 # Rodar de novo atualiza para a versão mais recente da branch, sem perder dados.
 set -euo pipefail
 
 DOMAIN="${DOMAIN:-radia.m3d.pro}"
+BRANCH_GIVEN="${BRANCH:+1}"
+# sem BRANCH informada, mantém a branch já configurada nesta VPS
+[ -z "$BRANCH_GIVEN" ] && [ -f /etc/radia.env ] && BRANCH=$(sed -n 's/^RADIA_BRANCH=//p' /etc/radia.env)
 BRANCH="${BRANCH:-main}"
+AUTO_UPDATE="${AUTO_UPDATE:-1}"
 PORT="${PORT:-8091}"
 REPO="https://github.com/LACibermedicina/radia.git"
 APP=/opt/radia DATA=/var/lib/radia ENVF=/etc/radia.env SVC=radia
@@ -70,6 +75,8 @@ if [ ! -f "$ENVF" ]; then
 PORT=$PORT
 HOST=127.0.0.1
 RADIA_DATA=$DATA
+# Branch do GitHub que esta VPS acompanha (atualização automática)
+RADIA_BRANCH=$BRANCH
 # Atrás do proxy com HTTPS
 RADIA_SECURE_COOKIE=1
 RADIA_TRUST_PROXY=1
@@ -83,6 +90,9 @@ EOF
 fi
 if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
   sed -i '/^#\?ANTHROPIC_API_KEY=/d' "$ENVF"; echo "ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY" >> "$ENVF"
+fi
+if [ -n "$BRANCH_GIVEN" ] || ! grep -q '^RADIA_BRANCH=' "$ENVF"; then
+  sed -i '/^RADIA_BRANCH=/d' "$ENVF"; echo "RADIA_BRANCH=$BRANCH" >> "$ENVF"
 fi
 PORT=$(sed -n 's/^PORT=//p' "$ENVF")
 
@@ -119,6 +129,35 @@ EOF
 systemctl daemon-reload
 systemctl enable -q $SVC
 systemctl restart $SVC
+
+# atualização automática: timer que roda deploy/update.sh a cada 2 minutos
+if [ "$AUTO_UPDATE" = 1 ]; then
+  say "Ligando a atualização automática (a cada 2 min, branch $BRANCH)"
+  cat > /etc/systemd/system/$SVC-update.service <<EOF
+[Unit]
+Description=radIA.M3D - atualização automática pelo GitHub
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash $APP/deploy/update.sh
+EOF
+  cat > /etc/systemd/system/$SVC-update.timer <<EOF
+[Unit]
+Description=radIA.M3D - verifica atualizações a cada 2 minutos
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl daemon-reload
+  systemctl enable -q --now $SVC-update.timer
+else
+  systemctl disable -q --now $SVC-update.timer 2>/dev/null || true
+fi
 
 # senha do root: gera uma aleatória na primeira instalação
 NEWPASS=""
@@ -221,7 +260,12 @@ echo "  Código:       $APP  ($BRANCH, $(git -C "$APP" log -1 --format=%h))"
 echo "  Dados:        $DATA   (faça backup desta pasta)"
 echo "  Configuração: $ENVF   (depois de editar: systemctl restart $SVC)"
 echo "  Logs:         journalctl -u $SVC -f"
+if [ "$AUTO_UPDATE" = 1 ]; then
+echo "  Atualização:  automática a cada 2 min com o que entrar em '$BRANCH' (testa antes; se falhar, volta)"
+echo "                histórico: journalctl -u $SVC-update -n 50"
+else
 echo "  Atualizar:    rode este mesmo comando de novo"
+fi
 if [ -n "$NEWPASS" ]; then
 echo
 echo "  Login do root:  root / $NEWPASS"

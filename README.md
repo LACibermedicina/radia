@@ -32,7 +32,14 @@ Em Ubuntu/Debian, como root, um único comando faz tudo:
 
     curl -fsSL https://raw.githubusercontent.com/LACibermedicina/radia/main/deploy/install-vps.sh | DOMAIN=radia.exemplo.com bash
 
-Antes de rodar, aponte o subdomínio para o IP da VPS com um registro DNS do tipo A. Para atualizar para a versão mais recente, rode o mesmo comando de novo: dados, senha e configuração são preservados. As opções estão no topo de `deploy/install-vps.sh`, entre elas `BRANCH`, `PORT`, `EMAIL`, `ANTHROPIC_API_KEY` e `PROXY`.
+Antes de rodar, aponte o subdomínio para o IP da VPS com um registro DNS do tipo A.
+
+**Atualização automática:** o instalador liga um verificador que olha o GitHub a cada 2 minutos. Quando entra um commit novo na branch acompanhada (`RADIA_BRANCH`, em `/etc/radia.env`), ele:
+1. roda os testes do servidor na versão nova;
+2. se passarem, troca o código e reinicia o app;
+3. se o app não responder, volta sozinho para a versão anterior.
+
+Uma versão que falhou não é tentada de novo até chegar outro commit. O histórico fica em `journalctl -u radia-update -n 50`. Para desligar, rode o instalador com `AUTO_UPDATE=0`. Para atualizar para a versão mais recente, rode o mesmo comando de novo: dados, senha e configuração são preservados. As opções estão no topo de `deploy/install-vps.sh`, entre elas `BRANCH`, `PORT`, `EMAIL`, `ANTHROPIC_API_KEY` e `PROXY`.
 
 ## Primeiro acesso
 
