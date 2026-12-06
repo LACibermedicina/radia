@@ -1,1 +1,13 @@
-{"name":"radia-m3d","version":"1.0.0","private":true,"description":"radIA.M3D - rádio online com agentes de IA","scripts":{"start":"node server.js"},"engines":{"node":">=18"}}
+{
+  "name": "radia-m3d",
+  "version": "1.1.0",
+  "private": true,
+  "description": "radIA.M3D - rádio online com agentes de IA",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/server.test.js",
+    "test:e2e": "node test/e2e/run.js",
+    "root-password": "node set-root-password.js"
+  },
+  "engines": { "node": ">=18" }
+}

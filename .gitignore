@@ -1,0 +1,9 @@
+# banco, senha do root e sessões: nunca vão para o git
+data/*
+!data/.gitkeep
+# baixado automaticamente pelo servidor
+vendor/three.min.js
+vendor/*.tmp
+node_modules/
+.DS_Store
+.env
