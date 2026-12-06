@@ -4,3 +4,13 @@ services:
     ports: ["8080:8080"]
     volumes: ["./data:/app/data"]
     restart: unless-stopped
+    environment:
+      # Senha do root (opcional; sem ela vale data/root-password.json ou a padrão "arcano")
+      - RADIA_ROOT_PASSWORD=${RADIA_ROOT_PASSWORD:-}
+      # IA (opcional): chave da Anthropic, ou RADIA_AI_BASE_URL para um servidor compatível com OpenAI
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - RADIA_AI_BASE_URL=${RADIA_AI_BASE_URL:-}
+      - RADIA_AI_MODEL=${RADIA_AI_MODEL:-}
+      # Atrás de proxy com HTTPS: cookie seguro e IP real do visitante
+      - RADIA_SECURE_COOKIE=${RADIA_SECURE_COOKIE:-0}
+      - RADIA_TRUST_PROXY=${RADIA_TRUST_PROXY:-0}
