@@ -20,6 +20,20 @@ Nessa forma o app grava tudo em `data/db.json` (estações, usuários, históric
 - **Só abrir o arquivo:** abra `index.html` no navegador. Funciona sem servidor, mas guarda os dados só naquele navegador, precisa de internet para o three.js, não instala como app e não tem IA.
 - **Sem Node.js:** `start.sh` e `start.bat` usam `python -m http.server 8080` se houver Python. É o mesmo modo do arquivo aberto direto: sem banco compartilhado.
 
+## Instalar numa VPS (HTTPS com subdomínio)
+
+Em Ubuntu/Debian, como root, um único comando faz tudo:
+- instala o Node.js 22;
+- baixa o código para `/opt/radia`;
+- cria o serviço `radia` no systemd, com os dados em `/var/lib/radia`;
+- configura o proxy reverso (usa o nginx ou o Caddy que já estiverem lá, ou instala o nginx);
+- emite o certificado HTTPS;
+- gera uma senha aleatória para o root.
+
+    curl -fsSL https://raw.githubusercontent.com/LACibermedicina/radia/main/deploy/install-vps.sh | DOMAIN=radia.exemplo.com bash
+
+Antes de rodar, aponte o subdomínio para o IP da VPS com um registro DNS do tipo A. Para atualizar para a versão mais recente, rode o mesmo comando de novo: dados, senha e configuração são preservados. As opções estão no topo de `deploy/install-vps.sh`, entre elas `BRANCH`, `PORT`, `EMAIL`, `ANTHROPIC_API_KEY` e `PROXY`.
+
 ## Primeiro acesso
 
 Superusuário padrão: **root** / **arcano**. Troque a senha antes de usar de verdade:
