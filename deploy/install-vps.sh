@@ -45,6 +45,18 @@ if [ "${NODE_MAJOR:-0}" -lt 18 ]; then
 fi
 command -v git >/dev/null || apt-get install -y -qq git >/dev/null
 echo "Node $(node -v), $(git --version)"
+# O serviço roda como usuário 'radia', sem acesso a /root e /home. Um Node instalado lá
+# (nvm, por exemplo) é copiado para /opt/radia-node, sem mexer na instalação original.
+NODE_BIN=$(readlink -f "$(command -v node)")
+case "$NODE_BIN" in
+  /root/*|/home/*)
+    mkdir -p /opt/radia-node
+    install -m 755 "$NODE_BIN" /opt/radia-node/node
+    NODE_BIN=/opt/radia-node/node
+    echo "Node do nvm copiado para $NODE_BIN (acessível ao serviço)"
+    ;;
+esac
+"$NODE_BIN" -v >/dev/null || die "não consegui executar o Node em $NODE_BIN"
 
 # ---------- 2. Código (clona ou atualiza) ----------
 say "Baixando a versão mais recente ($BRANCH)"
@@ -91,6 +103,8 @@ fi
 if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
   sed -i '/^#\?ANTHROPIC_API_KEY=/d' "$ENVF"; echo "ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY" >> "$ENVF"
 fi
+# Node usado pelo serviço e pela atualização automática (sempre regravado)
+sed -i '/^RADIA_NODE=/d' "$ENVF"; echo "RADIA_NODE=$NODE_BIN" >> "$ENVF"
 if [ -n "$BRANCH_GIVEN" ] || ! grep -q '^RADIA_BRANCH=' "$ENVF"; then
   sed -i '/^RADIA_BRANCH=/d' "$ENVF"; echo "RADIA_BRANCH=$BRANCH" >> "$ENVF"
 fi
@@ -114,7 +128,7 @@ User=radia
 Group=radia
 WorkingDirectory=$APP
 EnvironmentFile=$ENVF
-ExecStart=$(command -v node) $APP/server.js
+ExecStart=$NODE_BIN $APP/server.js
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
@@ -162,8 +176,8 @@ fi
 # senha do root: gera uma aleatória na primeira instalação
 NEWPASS=""
 if [ ! -f "$DATA/root-password.json" ] && ! grep -q '^RADIA_ROOT_PASSWORD=' "$ENVF"; then
-  NEWPASS=$(node -e "console.log(require('crypto').randomBytes(12).toString('base64url'))")
-  ( cd "$APP" && RADIA_DATA="$DATA" node set-root-password.js "$NEWPASS" >/dev/null )
+  NEWPASS=$("$NODE_BIN" -e "console.log(require('crypto').randomBytes(12).toString('base64url'))")
+  ( cd "$APP" && RADIA_DATA="$DATA" "$NODE_BIN" set-root-password.js "$NEWPASS" >/dev/null )
   chown radia:radia "$DATA/root-password.json"
 fi
 
@@ -269,6 +283,6 @@ fi
 if [ -n "$NEWPASS" ]; then
 echo
 echo "  Login do root:  root / $NEWPASS"
-echo "  (anote agora; para trocar: cd $APP && sudo -u radia RADIA_DATA=$DATA node set-root-password.js NOVA)"
+echo "  (anote agora; para trocar: cd $APP && sudo -u radia RADIA_DATA=$DATA $NODE_BIN set-root-password.js NOVA)"
 fi
 echo "---------------------------------------------------------------"

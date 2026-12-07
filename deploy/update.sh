@@ -13,6 +13,7 @@ SVC="${SVC:-radia}"
 RESTART="${RESTART:-systemctl restart $SVC}"
 BRANCH=$(sed -n 's/^RADIA_BRANCH=//p' "$ENVF" 2>/dev/null || true); BRANCH="${BRANCH:-main}"
 PORT=$(sed -n 's/^PORT=//p' "$ENVF" 2>/dev/null || true); PORT="${PORT:-8091}"
+NODE=$(sed -n 's/^RADIA_NODE=//p' "$ENVF" 2>/dev/null || true); NODE="${NODE:-node}"
 FAILED="${FAILED:-/var/lib/radia/update-failed}"   # última versão que falhou: não tenta de novo
 
 cd "$APP"
@@ -29,7 +30,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 git archive FETCH_HEAD | tar -x -C "$TMP"
 if [ -f "$TMP/test/server.test.js" ]; then
-  if ! (cd "$TMP" && node --test test/server.test.js >"$TMP/test.log" 2>&1); then
+  if ! (cd "$TMP" && "$NODE" --test test/server.test.js >"$TMP/test.log" 2>&1); then
     echo "Testes FALHARAM na versão nova; o app continua em $(git log -1 --format=%h)."
     grep -E '^not ok|AssertionError|Error' "$TMP/test.log" | head -20 || true
     fail
