@@ -94,7 +94,48 @@ const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FALHA ') + msg); if (!
     const calls = await (await fetch(AI + '/calls')).json();
     check(calls.filter((c) => c.kind === 'falas').length >= 2, 'próximo bloco pré-gerado pela IA durante a reprodução');
     await a.evaluate(() => stop());
+
+    // pauta do tema, partes diferentes por avatar e memória da conversa
+    await a.evaluate(async (id) => {
+      const ch = chans.find((x) => x.id === id);
+      ch.src.notes = 'Telescópios pequenos já mostram crateras da Lua. Nunca aponte para o Sol sem filtro certificado. A poluição luminosa atrapalha a observação.';
+      ch.cast.find((x) => x.role === 'doctor').prompt = 'INSTRUCAO-CUSTOM-XYZ: fale sempre de segurança ocular.';
+      lembrarOuvinte(ch, { type: 'ask', text: 'PERGUNTA-OUVINTE-123' });
+      const b1 = seg(ch, 7); b1.T = 'TEMA-DEBATE-ABC';
+      await aiLines(ch, b1);
+      const b2 = seg(ch, 8); b2.T = 'TEMA-DEBATE-ABC';
+      await aiLines(ch, b2, b1);
+    }, astro.id);
+    const calls2 = await (await fetch(AI + '/calls')).json();
+    const pautas = calls2.filter((c) => c.kind === 'pauta' && c.prompt.includes('TEMA-DEBATE-ABC'));
+    check(pautas.length === 1, 'pauta do tema gerada uma vez e reaproveitada no bloco seguinte');
+    check(pautas.length && pautas[0].prompt.includes('Telescópios pequenos'), 'pauta montada a partir das anotações da estação');
+    const fl = calls2.filter((c) => c.kind === 'falas' && c.prompt.includes('TEMA EM DEBATE NESTE BLOCO: TEMA-DEBATE-ABC'));
+    check(fl.length === 2, 'dois blocos reescritos sobre o tema em debate');
+    if (fl.length === 2) {
+      const partes = (p) => [...p.matchAll(/^- (.+?) desenvolve "Parte (\d+)/gm)].map((m) => [m[1], +m[2]]);
+      const p1 = partes(fl[0].prompt), p2 = partes(fl[1].prompt);
+      check(p1.length >= 3 && new Set(p1.map((x) => x[1])).size === p1.length, `cada avatar desenvolve uma parte diferente (${p1.map((x) => x[0] + '→' + x[1]).join(', ')})`);
+      check(p2.length && p2[0][1] === (p1.length % 6) + 1, `o bloco seguinte avança para as próximas partes (${p2.map((x) => x[1]).join(', ')})`);
+      check(fl[1].prompt.includes('Partes já desenvolvidas'), 'o bloco seguinte sabe quais partes já foram feitas');
+      check(fl[1].prompt.includes('IA fala 15'), 'o bloco seguinte recebe as falas do bloco anterior');
+      if (process.env.DEBUG) console.log(fl[1].prompt);
+      check(fl[0].prompt.includes('INSTRUCAO-CUSTOM-XYZ'), 'o prompt de perfil editado do avatar vai para a IA');
+      check(fl[0].prompt.includes('PERGUNTA-OUVINTE-123'), 'perguntas recentes dos ouvintes vão para a IA');
+    }
   }
+
+  // sem IA: cada avatar usa um trecho diferente das anotações
+  const loc = await a.evaluate((id) => {
+    const ch = chans.find((x) => x.id === id), keep = SMP;
+    ch.src.notes = 'Primeiro ponto da pauta aqui. Segundo ponto da pauta aqui. Terceiro ponto da pauta aqui.';
+    SMP = null;
+    const ls = seg(ch, 0);
+    SMP = keep;
+    const has = (role, txt) => ls.some((L) => L.w.role === role && L.t.includes(txt));
+    return { h: has('host', 'Primeiro'), d: has('doctor', 'Segundo'), p: has('platform', 'Terceiro') };
+  }, astro.id);
+  check(loc.h && loc.d && loc.p, 'sem IA, apresentador, especialista e plataforma usam trechos diferentes das anotações');
 
   // 5b) troca de senha pela interface
   const ctxC = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });

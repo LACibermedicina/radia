@@ -86,7 +86,7 @@ async function api(req, res, p, url) {
     if (m !== 'POST') return send(res, 405, { error: 'método' });
     if (!csrfOk(req)) return send(res, 403, { error: 'cabeçalho X-Radia ausente' });
     if (process.env.RADIA_AI_LOGIN === '1' && !user) return send(res, 401, { error: 'entre para usar a IA' });
-    const body = await readJSON(req, 3e4);
+    const body = await readJSON(req, 8e4);
     if (!body || body.__tooBig) return send(res, 400, { error: 'json' });
     return reply(res, await ai.handle((user && 'u:' + user.u) || req.socket.remoteAddress || '?', body));
   }
