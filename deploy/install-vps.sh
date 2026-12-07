@@ -179,6 +179,8 @@ if [ ! -f "$DATA/root-password.json" ] && ! grep -q '^RADIA_ROOT_PASSWORD=' "$EN
   NEWPASS=$("$NODE_BIN" -e "console.log(require('crypto').randomBytes(12).toString('base64url'))")
   ( cd "$APP" && RADIA_DATA="$DATA" "$NODE_BIN" set-root-password.js "$NEWPASS" >/dev/null )
   chown radia:radia "$DATA/root-password.json"
+  # mostra já, para não se perder se algum passo seguinte falhar
+  printf '\n\033[1;32m>>> Login do root: root / %s   (anote agora; aparece só uma vez)\033[0m\n' "$NEWPASS"
 fi
 
 for i in $(seq 1 20); do curl -fs "http://127.0.0.1:$PORT/api/ping" >/dev/null && break; sleep 0.5; done
