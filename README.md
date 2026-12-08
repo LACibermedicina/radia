@@ -53,23 +53,27 @@ O root cria usuários, promove, suspende, silencia, limita estações, escreve o
 
 ## IA: tradução e falas geradas em tempo real
 
-Com uma chave configurada, o servidor passa a:
+O servidor usa **Gemini** e **Pollinations**. Se um falhar ou atingir o limite de uso, entra o próximo da lista, e quem atingiu o limite fica 1 minuto de fora. Claude e OpenAI entram como reserva se houver chaves. A IA:
 
-- **traduzir** a interface e as falas para inglês, espanhol, chinês e guarani;
-- **gerar as falas dos avatares**: enquanto um bloco toca, o próximo é reescrito pela IA a partir das personas, do tema, das anotações e fontes da estação e das ordens de conduta. O primeiro bloco sempre começa na hora com o roteiro-modelo, e se a IA demorar ou falhar o roteiro-modelo entra no lugar, então a rádio nunca para.
+- **traduz** a interface e as falas para inglês, espanhol, chinês e guarani;
+- **monta uma pauta aprofundada por tema:** um resumo e 6 partes, cada uma com uma pergunta central, explicando causas, mecanismos, evidências e implicações. Fecha com uma síntese do que está estabelecido e do que segue em aberto;
+- **gera as falas dos avatares:** cada avatar desenvolve uma parte diferente da pauta, com memória do que já foi dito. O tom é **sério e aprofundado** por padrão; nas estações em que o dono escolher "Descontraído, com humor" (aba da estação), os avatares fazem humor sobre o próprio tema.
 
-A chave fica só no servidor; o navegador nunca a vê.
+O primeiro bloco começa na hora, com o roteiro-modelo. Se a IA demorar ou falhar, o roteiro-modelo entra no lugar, então a rádio nunca para. As chaves ficam só no servidor.
+
+**Chaves compartilhadas com o APPET:** na VPS, o radIA copia automaticamente de `/opt/appet/server/.env` só as variáveis de IA (`GEMINI_*`, `POLLINATIONS_*` e, se houver, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `OPENAI_*`). Essa cópia acontece na instalação e a cada 2 minutos, e o app reinicia sozinho quando uma chave muda. Nenhuma outra credencial do APPET é copiada. Para usar outra origem, defina `RADIA_AI_KEYS_FROM=/caminho/.env` em `/etc/radia.env`; para desligar, use `none`. Uma chave escrita direto no `/etc/radia.env` tem prioridade sobre a copiada.
 
 | Variável | Para quê |
 |---|---|
-| `ANTHROPIC_API_KEY` | Liga a IA com a API da Anthropic. |
-| `RADIA_AI_MODEL` / `RADIA_AI_MODEL_QUICK` | Modelos usados nas falas e nas traduções. Padrão: `claude-sonnet-5-5` e `claude-haiku-5-5`. |
-| `RADIA_AI_BASE_URL` | Usa um servidor compatível com a API da OpenAI no lugar da Anthropic, por exemplo um Ollama local: `http://localhost:11434/v1`. Chave opcional em `RADIA_AI_KEY`. |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | Gemini (padrão `gemini-flash-latest`). |
+| `POLLINATIONS_API_KEY` / `POLLINATIONS_BASE_URL` / `POLLINATIONS_MODEL` | Pollinations. Aceita o endereço novo (`https://gen.pollinations.ai`, o padrão) e o antigo (`https://text.pollinations.ai/openai`). Modelo padrão: `openai`. |
+| `RADIA_AI_ORDER` | Ordem de tentativa. Padrão: `gemini,pollinations,claude,openai`. |
+| `RADIA_GEMINI_MODEL` / `RADIA_POLLINATIONS_MODEL` | Modelo só para o radIA, sem mudar o do APPET. |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `RADIA_AI_BASE_URL` | Provedores de reserva (opcionais; `RADIA_AI_BASE_URL` aceita, por exemplo, um Ollama local). |
+| `RADIA_AI_TIMEOUT_MS` | Tempo máximo por provedor. Padrão: 25000. |
 | `RADIA_AI_PER_MINUTE` / `RADIA_AI_DAILY_LIMIT` | Limites de uso por visitante (por minuto) e do servidor (por dia). Padrão: 20 e 3000. |
 | `RADIA_AI_LOGIN=1` | Só usuários logados usam a IA. |
-| `RADIA_AI=0` | Desliga a IA mesmo com chave. |
-
-Exemplo: `ANTHROPIC_API_KEY=sk-ant-... node server.js`
+| `RADIA_AI=0` | Desliga a IA. |
 
 ## Segurança
 
@@ -129,4 +133,4 @@ Exemplo: `ANTHROPIC_API_KEY=sk-ant-... node server.js`
 ## O que muda fora da plataforma original
 
 - **Vozes:** usam as vozes que o seu navegador e sistema oferecem. O reconhecimento de voz pede permissão do microfone e costuma funcionar no Chrome e no Edge.
-- **Sem chave de IA:** a interface traduz só os textos fixos já cadastrados (português, inglês, espanhol, chinês e guarani parcial), e as falas usam o roteiro-modelo, em português.
+- **Sem chave de IA:** a interface traduz só os textos fixos já cadastrados (português, inglês, espanhol, chinês e guarani parcial), e as falas usam o roteiro-modelo, em português, também no tom escolhido para a estação.

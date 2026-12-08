@@ -17,6 +17,8 @@ NODE=$(sed -n 's/^RADIA_NODE=//p' "$ENVF" 2>/dev/null || true); NODE="${NODE:-no
 FAILED="${FAILED:-/var/lib/radia/update-failed}"   # última versão que falhou: não tenta de novo
 
 cd "$APP"
+# chaves de IA copiadas do APPET (reinicia o app só se mudarem)
+[ -f "$APP/deploy/sync-ai-keys.sh" ] && { ENVF="$ENVF" bash "$APP/deploy/sync-ai-keys.sh" || echo "Aviso: falha ao sincronizar as chaves de IA."; }
 git fetch -q --depth 1 origin "$BRANCH"
 OLD=$(git rev-parse HEAD) NEW=$(git rev-parse FETCH_HEAD)
 [ "$OLD" = "$NEW" ] && exit 0
@@ -30,7 +32,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 git archive FETCH_HEAD | tar -x -C "$TMP"
 if [ -f "$TMP/test/server.test.js" ]; then
-  if ! (cd "$TMP" && "$NODE" --test test/server.test.js >"$TMP/test.log" 2>&1); then
+  if ! (cd "$TMP" && "$NODE" --test test/*.test.js >"$TMP/test.log" 2>&1); then
     echo "Testes FALHARAM na versão nova; o app continua em $(git log -1 --format=%h)."
     grep -E '^not ok|AssertionError|Error' "$TMP/test.log" | head -20 || true
     fail

@@ -110,6 +110,17 @@ const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FALHA ') + msg); if (!
     const pautas = calls2.filter((c) => c.kind === 'pauta' && c.prompt.includes('TEMA-DEBATE-ABC'));
     check(pautas.length === 1, 'pauta do tema gerada uma vez e reaproveitada no bloco seguinte');
     check(pautas.length && pautas[0].prompt.includes('Telescópios pequenos'), 'pauta montada a partir das anotações da estação');
+    check(pautas.length && /"pergunta"/.test(pautas[0].prompt) && /"sintese"/.test(pautas[0].prompt) && /mecanismo/.test(pautas[0].prompt), 'pauta aprofundada: pergunta central, mecanismos, evidências e síntese');
+    const leve = await a.evaluate(async (id) => {
+      const ch = chans.find((x) => x.id === id);
+      ch.tom = 'leve';
+      const b = seg(ch, 9); b.T = 'TEMA-LEVE';
+      await aiLines(ch, b);
+      ch.tom = undefined;
+      return true;
+    }, astro.id);
+    const fl3 = (await (await fetch(AI + '/calls')).json()).filter((c) => c.kind === 'falas' && c.prompt.includes('TEMA EM DEBATE NESTE BLOCO: TEMA-LEVE'));
+    check(leve && fl3.length === 1 && fl3[0].prompt.includes('Tom descontraído'), 'estação no tom descontraído pede humor à IA');
     const fl = calls2.filter((c) => c.kind === 'falas' && c.prompt.includes('TEMA EM DEBATE NESTE BLOCO: TEMA-DEBATE-ABC'));
     check(fl.length === 2, 'dois blocos reescritos sobre o tema em debate');
     if (fl.length === 2) {
@@ -122,6 +133,8 @@ const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FALHA ') + msg); if (!
       if (process.env.DEBUG) console.log(fl[1].prompt);
       check(fl[0].prompt.includes('INSTRUCAO-CUSTOM-XYZ'), 'o prompt de perfil editado do avatar vai para a IA');
       check(fl[0].prompt.includes('PERGUNTA-OUVINTE-123'), 'perguntas recentes dos ouvintes vão para a IA');
+      check(fl[0].prompt.includes('Tom sério') && !fl[0].prompt.includes('Tom descontraído'), 'tom sério e aprofundado por padrão');
+      check(/síntese do que foi estabelecido/.test(fl[0].prompt), 'o apresentador fecha o bloco com uma síntese');
     }
   }
 
@@ -136,6 +149,15 @@ const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FALHA ') + msg); if (!
     return { h: has('host', 'Primeiro'), d: has('doctor', 'Segundo'), p: has('platform', 'Terceiro') };
   }, astro.id);
   check(loc.h && loc.d && loc.p, 'sem IA, apresentador, especialista e plataforma usam trechos diferentes das anotações');
+  const tom = await a.evaluate((id) => {
+    const ch = chans.find((x) => x.id === id), txt = (l) => l.filter((L) => L.k === 'say').map((L) => L.t);
+    const serio = txt(seg(ch, 2));
+    ch.tom = 'leve';
+    const leve = txt(seg(ch, 2));
+    ch.tom = undefined;
+    return { semPiada: !serio.some((t) => /Alguém falou de mim|^[,!]/.test(t)), critica: serio.some((t) => /o que ainda não se sabe/.test(t)), leveTemPiada: leve.some((t) => /Alguém falou de mim/.test(t)) };
+  }, astro.id);
+  check(tom.semPiada && tom.critica && tom.leveTemPiada, 'roteiro-modelo sério troca piadas por perguntas críticas (e o descontraído mantém o humor)');
 
   // 5b) troca de senha pela interface
   const ctxC = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });

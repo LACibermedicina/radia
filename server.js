@@ -139,7 +139,7 @@ if (require.main === module) {
     console.log(`radIA.M3D rodando em http://localhost:${PORT}  (banco: ${path.join(DATA, 'db.json')})`);
     if (auth.rootIsDefault() && !process.env.RADIA_ROOT_PASSWORD) console.log('ATENÇÃO: o root ainda usa a senha padrão. Troque com: node set-root-password.js NOVA_SENHA');
     const s = ai.status();
-    console.log(s.enabled ? `IA ligada (${s.provider}): tradução e falas geradas em tempo real.` : 'IA desligada: defina ANTHROPIC_API_KEY (ou RADIA_AI_BASE_URL) para ligar tradução e falas por IA.');
+    console.log(s.enabled ? `IA ligada, nesta ordem de tentativa: ${s.providers.join(' → ')}.` : 'IA desligada: defina GEMINI_API_KEY e/ou POLLINATIONS_API_KEY (ou copie do APPET com deploy/sync-ai-keys.sh).');
   });
   const bye = () => { store.flushSync(); process.exit(0); };
   process.on('SIGINT', bye); process.on('SIGTERM', bye);

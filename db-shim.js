@@ -77,7 +77,7 @@
   const tier = (o) => (o && o.modelTier === 'quick' ? 'quick' : 'main');
   const SAMPLE = {
     text: async (prompt, o) => (await post('/api/ai', { prompt, tier: tier(o) })).text,
-    json: async (prompt, o) => parseJSON((await post('/api/ai', { prompt, tier: tier(o) })).text),
+    json: async (prompt, o) => parseJSON((await post('/api/ai', { prompt, tier: tier(o), json: true })).text),
   };
 
   let ping = null;

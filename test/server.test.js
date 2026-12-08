@@ -7,6 +7,7 @@ process.env.RADIA_NO_VENDOR = '1';
 delete process.env.RADIA_ROOT_PASSWORD;
 delete process.env.ANTHROPIC_API_KEY;
 delete process.env.RADIA_AI_BASE_URL;
+for (const k of ['GEMINI_API_KEY', 'POLLINATIONS_API_KEY', 'POLLINATIONS_BASE_URL', 'OPENAI_API_KEY']) delete process.env[k];
 
 // Conta no formato antigo (hash feito no navegador), para testar a migração.
 const legacySalt = 'abc123';

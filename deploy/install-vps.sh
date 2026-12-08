@@ -92,9 +92,13 @@ RADIA_BRANCH=$BRANCH
 # Atrás do proxy com HTTPS
 RADIA_SECURE_COOKIE=1
 RADIA_TRUST_PROXY=1
-# IA (opcional). Descomente e preencha para ligar tradução e falas por IA.
-#ANTHROPIC_API_KEY=
-#RADIA_AI_BASE_URL=http://localhost:11434/v1
+# IA: as chaves de Gemini e Pollinations são copiadas do APPET (/opt/appet/server/.env)
+# automaticamente. Outra origem: RADIA_AI_KEYS_FROM=/caminho/.env  (ou none para desligar).
+# Chaves definidas aqui mesmo têm prioridade sobre as copiadas, ex.:
+#GEMINI_API_KEY=
+#POLLINATIONS_API_KEY=
+# Ordem de tentativa dos provedores:
+#RADIA_AI_ORDER=gemini,pollinations,claude,openai
 # Cadastro aberto (1) ou só o root cria contas (0)
 RADIA_OPEN_SIGNUP=1
 EOF
@@ -108,6 +112,8 @@ sed -i '/^RADIA_NODE=/d' "$ENVF"; echo "RADIA_NODE=$NODE_BIN" >> "$ENVF"
 if [ -n "$BRANCH_GIVEN" ] || ! grep -q '^RADIA_BRANCH=' "$ENVF"; then
   sed -i '/^RADIA_BRANCH=/d' "$ENVF"; echo "RADIA_BRANCH=$BRANCH" >> "$ENVF"
 fi
+# chaves de IA do APPET (só as de IA; o serviço é reiniciado logo abaixo)
+ENVF="$ENVF" RESTART=true bash "$APP/deploy/sync-ai-keys.sh" || warn "não consegui copiar as chaves de IA."
 PORT=$(sed -n 's/^PORT=//p' "$ENVF")
 
 # porta ocupada por outro programa?
@@ -276,6 +282,7 @@ echo "  Código:       $APP  ($BRANCH, $(git -C "$APP" log -1 --format=%h))"
 echo "  Dados:        $DATA   (faça backup desta pasta)"
 echo "  Configuração: $ENVF   (depois de editar: systemctl restart $SVC)"
 echo "  Logs:         journalctl -u $SVC -f"
+echo "  IA:           $(curl -fs "http://127.0.0.1:$PORT/api/ai" | sed -e 's/"providers":\[\(.*\)\]/\1/' -e 's/[{}"]//g' -e 's/enabled:true,/ligada: /' -e 's/enabled:false/desligada (sem chaves de Gemini ou Pollinations)/' -e 's/,/ → /g')"
 if [ "$AUTO_UPDATE" = 1 ]; then
 echo "  Atualização:  automática a cada 2 min com o que entrar em '$BRANCH' (testa antes; se falhar, volta)"
 echo "                histórico: journalctl -u $SVC-update -n 50"

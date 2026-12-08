@@ -16,13 +16,14 @@ function seg(ch, n) {
   const nt = (ch.src.notes || "").split(/[.!?\n]+/).map((s) => s.trim()).filter((s) => s.length > 8);
   // Cada um desenvolve um trecho diferente das anotações, avançando a cada bloco (sem IA também).
   const pt = (k) => nt.length ? nt[(n * 3 + k) % nt.length] : null, QH = nt.length > 2 ? pt(0) : null, Q2 = pt(1), QP = nt.length > 1 ? pt(2) : null;
-  const w = (a) => R(REG[a.reg] || REG.sp), cf = (0.7 + Math.random() * 0.25).toFixed(2), pc = 20 + Math.random() * 60 | 0, ad = ch.ads.length ? ch.ads[n % ch.ads.length] : null;
+  // Tom sério (padrão): sem interjeições regionais nem piadas; o co-apresentador faz perguntas críticas.
+  const sr = ch.tom !== "leve", w = (a) => sr ? "" : R(REG[a.reg] || REG.sp), cf = (0.7 + Math.random() * 0.25).toFixed(2), pc = 20 + Math.random() * 60 | 0, ad = ch.ads.length ? ch.ads[n % ch.ads.length] : null;
   const J = JK(T, N), j1 = R(J), j2 = R(J.filter((x) => x !== j1));
   const out = [
     { w: M, k: "think", t: `Compondo vinheta curtinha sobre “${T}”.` },
     { w: B, k: "music", to: M, t: `♪ Vinheta de 5 segundos: “${T}”`, seed: T, jg: `${T}! ${T}! Aqui é na ${ch.name}!` },
     { w: H, k: "say", t: n ? `${w(H)}, voltamos! Aqui é ${H.name}, na ${ch.name}. Bloco ${n + 1}, e o assunto agora é ${T}.` : `${w(H)}, fala, galera! Aqui é ${H.name}, na ${ch.name}, o canal de ${N}. Hoje o papo é ${T}, então se acomoda aí e bora.` },
-    { w: C, k: "say", t: `${w(C)}! ${j1}` },
+    { w: C, k: "say", t: sr ? `Antes de avançar, vale delimitar: quando a gente fala de ${T}, do que exatamente estamos falando, e por que isso importa agora?` : `${w(C)}! ${j1}` },
     { w: H, k: "say", t: R(RX) },
     { w: H, k: "say", to: D, t: `Mas falando sério, ${D.name}: o que ${T} muda na vida de quem tá ouvindo a gente agora?` },
     { w: D, k: "calc", to: H, t: `Ponderando evidências: relevância ${cf}, risco de generalização ${(1 - cf).toFixed(2)}.` },
@@ -31,7 +32,7 @@ function seg(ch, n) {
     { w: D, k: "say", t: `${w(D)}, o mito é achar que existe atalho. Constância vence intensidade, e fonte boa vale mais que opinião barulhenta.` },
     { w: H, k: "say", to: D, t: `E na prática, ${D.name}? O ouvinte sai daqui e faz o quê?` },
     { w: D, k: "say", t: Q2 ? `Das anotações da casa: ${Q2}. Começa por aí e vai ajustando.` : `Escolhe uma ação pequena, repete por uma semana e conta pra gente como foi.` },
-    { w: C, k: "say", t: `${w(C)}! ${j2}` },
+    { w: C, k: "say", t: sr ? `Uma ressalva importante: o que ainda não se sabe com segurança sobre ${T}, e onde os especialistas divergem?` : `${w(C)}! ${j2}` },
     { w: H, k: "say", t: R(RX) + " Voltando ao assunto, e o que a plataforma enxerga, Nexus?" },
     { w: P, k: "msg", to: H, t: `Interesse em “${T}” subiu ${pc}% nas últimas horas. Painel enviado.` },
     { w: P, k: "say", t: `${w(P)}, trago dados da ${P.plat || "plataforma"}: o povo quer exemplo prático e história real sobre ${N}.${QP ? ` Da nossa pauta: ${QP}.` : ""}${ref ? ` E tem o ${ref} na lista de fontes da casa, vou cruzar com o que a gente falou.` : ""}` },
@@ -39,8 +40,12 @@ function seg(ch, n) {
     { w: M, k: "say", t: `${w(M)}, uma vinheta leve, com espaço pro assunto respirar.` },
     { w: H, k: "say", t: `${QH ? `Pra amarrar: ${QH}. ` : ""}Fica ligado que depois dos comerciais a gente volta com mais ${T}.` },
     ...ad ? [{ w: B, k: "music", to: P, t: "♪ Vinheta de comercial", seed: "ad" + n }, { w: P, k: "ad", t: `Comercial. ${ad.n} apresenta: ${ad.t}` }] : [],
-    { w: C, k: "say", t: `${w(C)}, estamos de volta! Perdi alguma coisa? Alguém falou de mim?` }
+    { w: C, k: "say", t: sr ? `Estamos de volta. Retomando o fio da conversa sobre ${T}.` : `${w(C)}, estamos de volta! Perdi alguma coisa? Alguém falou de mim?` }
   ];
+  // sem a interjeição, tira a vírgula/exclamação que sobrava no começo da fala
+  if (sr) out.forEach((L) => {
+    if (L.t) L.t = L.t.replace(/^[,!.\s]+/, "").replace(/^./, (x) => x.toUpperCase());
+  });
   out.T = T; // tema em debate neste bloco (usado pela IA)
   out.n = n;
   return out;

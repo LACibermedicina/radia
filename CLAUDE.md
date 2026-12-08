@@ -14,7 +14,8 @@
 - `index.html` + `css/app.css` + `js/NN-assunto.js`: o app. Scripts clássicos que compartilham o escopo global, carregados em ordem.
 - `server.js` + `lib/`: servidor sem dependências. `store.js` (banco JSON), `auth.js` (login, scrypt, sessões), `rules.js` (permissões por coleção), `ai.js` (ponte de IA).
 - `db-shim.js`: imita `window.claude.use('db' | 'sample')` da plataforma original e acrescenta `DB.auth`. O app usa login no servidor quando `SRV()` é verdadeiro; sem servidor, usa o login local antigo (não remova esse caminho).
-- `deploy/install-vps.sh` (instalação) e `deploy/update.sh` (atualização automática).
+- `deploy/install-vps.sh` (instalação), `deploy/update.sh` (atualização automática) e `deploy/sync-ai-keys.sh` (copia só as chaves de IA do APPET, em `/opt/appet/server/.env`).
+- IA: `lib/ai.js` tenta Gemini → Pollinations → Claude → OpenAI (`RADIA_AI_ORDER`). As falas ficam em `js/14-falas-ia.js`. O tom padrão é sério e aprofundado (`ch.tom !== "leve"`); mantenha esse padrão.
 - Toda permissão nova precisa ser conferida em `lib/rules.js`, nunca só no navegador, e ganhar teste em `test/server.test.js`.
 
 ## Idioma
