@@ -59,6 +59,7 @@ function fix(c) {
   return c;
 }
 function mk(p, pub) {
+  if (typeof KIND !== "undefined" && KIND === "daily") return mkDaily(p, pub); // sala de reunião dAIly
   const m = p.match(/sobre\s+(.+?)(?:[,.]|\s+(?:com|seg|toda|ter|qua|qui|sex|aos)\b|$)/i);
   const niche = (m ? m[1] : p.split(/[,.]/)[0]).trim().slice(0, 42) || "cultura digital";
   let id = norm(niche.split(" ").find((w) => w.length > 3) || "live") || "live", b = id, i = 1;
@@ -89,9 +90,10 @@ function mk(p, pub) {
   ];
   cast.forEach((a, i2) => a.vi = i2);
   themeCast(cast, niche);
-  return fix({ id, name: "radIA " + niche.split(" ").slice(0, 2).join(" "), niche, pub, prompt: p, color: COL[chans.length % 6], sched: days.map((d, k) => ({ d, h, t: tp[k % 5] + " · " + niche })), cast, lead: 0 });
+  return fix({ id, kind: "radia", central: niche, name: "radIA " + niche.split(" ").slice(0, 2).join(" "), niche, pub, prompt: p, color: COL[chans.length % 6], sched: days.map((d, k) => ({ d, h, t: tp[k % 5] + " · " + niche })), cast, lead: 0 });
 }
-const topicNow = (c) => (c.sched.find((x) => x.d === (/* @__PURE__ */ new Date()).getDay()) || c.sched[0]).t.split(" · ")[0];
+// Com tema central definido, todos discutem só ele; sem tema central, segue o quadro do dia.
+const topicNow = (c) => c.central || (c.sched.find((x) => x.d === (/* @__PURE__ */ new Date()).getDay()) || c.sched[0]).t.split(" · ")[0];
 chans.forEach(fix);
 if (!chans.length) {
   chans.push(mk("Rádio sobre saúde e bem-estar com médicos convidados, seg a sex às 8h", true));

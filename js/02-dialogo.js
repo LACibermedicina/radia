@@ -128,7 +128,8 @@ async function start(ch, audio) {
   // Monta o bloco a partir do roteiro-modelo. A partir do 2º bloco, a IA (se houver) reescreve as falas
   // enquanto o bloco anterior toca. Se o ouvinte mudar o tema nesse meio-tempo, o bloco é refeito.
   const build = (k, useAI, prev) => {
-    const T0 = St.T, ls = seg(ch, k), m = k + 1;
+    const T0 = St.T, ls = isDaily(ch) ? segDaily(ch, k) : seg(ch, k), m = k + 1;
+    if (isDaily(ch)) return { k, T0, p: useAI ? aiLines(ch, ls, prev) : Promise.resolve(ls) };
     if (ch.cards && ch.cards.length && m % 2 === 0) ls.splice(5, 0, ...flash(ch, m));
     if (ch.deb && ch.deb.length && m % 3 === 1) ls.splice(5, 0, ...debate(ch, m));
     if (ch.cast.some((a) => a.role === "guest")) ls.splice(8, 0, ...guestL(ch, m));
@@ -149,12 +150,25 @@ async function start(ch, audio) {
         lembrarOuvinte(ch, it);
         if (it.type === "topic") ls.length = 0;
         {
-          const rl = reply(ch, it);
+          const rl = replyLines(ch, it);
           prep(rl, ch);
           ls.unshift(...rl);
         }
       }
       const L = ls.shift();
+      // resposta da IA a uma pergunta ou mão levantada: espera (com limite) e encaixa as falas
+      if (L.k === "wait") {
+        let r = null;
+        try {
+          r = await Promise.race([L.p, sleep(AI_TIMEOUT).then(() => null)]);
+        } catch (e) {
+        }
+        if (St.run !== my) return;
+        const more = r && r.length ? r : L.fb || [];
+        prep(more, ch);
+        ls.unshift(...more);
+        continue;
+      }
       if (L.tp) await L.tp;
       if (L.x_t) L.t = L.x_t;
       if (L.x_jg) L.jg = L.x_jg;

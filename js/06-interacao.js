@@ -128,9 +128,9 @@ document.addEventListener("click", (e) => {
     logAct("interação bloqueada", k + ": " + t);
     return toast("Sua interação está limitada pelo root");
   }
-  Q.push({ type: k, to, text: t });
+  Q.push({ type: k, to, text: t, u: U ? U.u : "participante" });
   logAct("interação: " + k, t);
-  const who = to === "all" ? "todos" : (cur.cast.find((a) => a.id === to) || {}).name, lab = { ask: "pergunta", music: "pedido de música", topic: "novo tema", act: "ação do avatar" }[k];
+  const who = to === "all" ? "todos" : (cur.cast.find((a) => a.id === to) || {}).name, lab = { ask: "pergunta", hand: "✋ mão levantada", music: "pedido de música", topic: "novo tema", act: "ação do avatar" }[k];
   (isAdmin ? $("#evl") : $("#tr")).insertAdjacentHTML("afterbegin", `<p class="ev"><b>🙋 Você</b> <span class="mu">${lab} → ${esc(who)}</span><br>${esc(t)}</p>`);
   toast("Enviado: entra assim que o apresentador terminar a fala");
 });

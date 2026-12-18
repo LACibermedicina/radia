@@ -119,9 +119,9 @@ const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FALHA ') + msg); if (!
       ch.tom = undefined;
       return true;
     }, astro.id);
-    const fl3 = (await (await fetch(AI + '/calls')).json()).filter((c) => c.kind === 'falas' && c.prompt.includes('TEMA EM DEBATE NESTE BLOCO: TEMA-LEVE'));
+    const fl3 = (await (await fetch(AI + '/calls')).json()).filter((c) => c.kind === 'falas' && c.prompt.includes('TEMA CENTRAL EM DEBATE: TEMA-LEVE'));
     check(leve && fl3.length === 1 && fl3[0].prompt.includes('Tom descontraído'), 'estação no tom descontraído pede humor à IA');
-    const fl = calls2.filter((c) => c.kind === 'falas' && c.prompt.includes('TEMA EM DEBATE NESTE BLOCO: TEMA-DEBATE-ABC'));
+    const fl = calls2.filter((c) => c.kind === 'falas' && c.prompt.includes('TEMA CENTRAL EM DEBATE: TEMA-DEBATE-ABC'));
     check(fl.length === 2, 'dois blocos reescritos sobre o tema em debate');
     if (fl.length === 2) {
       const partes = (p) => [...p.matchAll(/^- (.+?) desenvolve "Parte (\d+)/gm)].map((m) => [m[1], +m[2]]);
@@ -158,6 +158,80 @@ const check = (ok, msg) => { console.log((ok ? 'OK   ' : 'FALHA ') + msg); if (!
     return { semPiada: !serio.some((t) => /Alguém falou de mim|^[,!]/.test(t)), critica: serio.some((t) => /o que ainda não se sabe/.test(t)), leveTemPiada: leve.some((t) => /Alguém falou de mim/.test(t)) };
   }, astro.id);
   check(tom.semPiada && tom.critica && tom.leveTemPiada, 'roteiro-modelo sério troca piadas por perguntas críticas (e o descontraído mantém o humor)');
+
+  // 5c) perfil dAIly: sala de reunião de analistas, convidados sugeridos, mão levantada
+  await a.evaluate(() => { location.hash = ''; });
+  await a.waitForTimeout(800);
+  await a.click('[data-kind=daily]');
+  check((await a.textContent('#go')).includes('Criar sala'), 'tela inicial troca para o perfil dAIly');
+  await a.fill('#pi', 'Análise da viabilidade de uma rede de clínicas populares no Nordeste, convidados: um médico gestor; uma investidora-anjo');
+  await a.click('#go');
+  await a.waitForTimeout(3000);
+  const dsala = await a.evaluate(() => { const c = chans.find((x) => x.kind === 'daily'); return c && { id: c.id, central: c.central, strict: c.strict, roles: c.cast.map((x) => x.role), conv: c.convDesc, tab, sugs: document.querySelectorAll('#gsugs .ag').length }; });
+  check(!!dsala && dsala.central === 'viabilidade de uma rede de clínicas populares no Nordeste' && dsala.strict === true, 'sala dAIly com tema central e repertório estrito (' + (dsala && dsala.central) + ')');
+  check(dsala && dsala.roles.join() === 'host,analyst,analyst,analyst,analyst', 'banca com mediadora e quatro analistas');
+  if (AI) {
+    const cc = (await (await fetch(AI + '/calls')).json()).filter((c) => c.kind === 'convidados');
+    check(dsala.tab === 8 && dsala.sugs === 2 && cc.length === 1 && cc[0].prompt.includes('médico gestor'), 'convidados do prompt viram sugestões da IA na aba Convidados');
+    await a.click('#gsugs [data-a=gadd]');
+    await a.waitForTimeout(400);
+    const add = await a.evaluate((id) => { const c = chans.find((x) => x.id === id), g = c.cast.find((x) => x.sug); return g && { role: g.role, area: g.area, prompt: g.prompt, n: c.cast.length }; }, dsala.id);
+    check(add && add.role === 'analyst' && add.n === 6 && /Gestão de clínicas/.test(add.prompt), 'convidado sugerido entra na banca como avatar com perfil próprio');
+  }
+  await a.evaluate(() => { document.querySelector('[data-a=close]') && document.querySelector('[data-a=close]').click(); });
+  await a.evaluate((id) => { location.hash = '#live-' + id; }, dsala.id);
+  await a.waitForTimeout(1500);
+  const cen = await a.evaluate(() => ({ kind: document.body.dataset.kind, snd: document.querySelector('#snd').textContent, music: getComputedStyle(document.querySelector('#ab [data-q=music]')).display, hand: !!document.querySelector('#ab [data-q=hand]'), labels: Object.keys(A).length, cur: cur && cur.kind }));
+  check(cen.kind === 'daily' && cen.cur === 'daily' && /Abrir reunião/.test(cen.snd) && cen.music === 'none' && cen.hand && cen.labels >= 5, 'cenário de reunião: banca na sala, “Abrir reunião”, ✋ e sem pedido de música');
+  const rot = await a.evaluate((id) => {
+    const ch = chans.find((x) => x.id === id), vazio = segDaily(ch, 0).filter((L) => L.k === 'say').map((L) => L.t);
+    ch.src.notes = 'Ticket médio de 120 reais por consulta. Concorrência de três redes na região. Licença sanitária exige 6 meses.';
+    const cheio = segDaily(ch, 0).filter((L) => L.k === 'say').map((L) => L.t);
+    return { vazio, cheio };
+  }, dsala.id);
+  check(rot.vazio.some((t) => /repertório .*vazio|não traz dados/.test(t)) && !rot.vazio.some((t) => /Ticket|reais/.test(t)), 'sem repertório, a banca pede dados em vez de inventar');
+  check(rot.cheio.some((t) => t.includes('Ticket médio de 120 reais')) && rot.cheio.some((t) => /Meu parecer/.test(t)) && rot.cheio.some((t) => /^Síntese da rodada/.test(t)), 'roteiro da rodada cita o repertório, tem pareceres e síntese');
+  if (AI) {
+    await a.evaluate(async (id) => { const ch = chans.find((x) => x.id === id), b = segDaily(ch, 1); await aiLines(ch, b); }, dsala.id);
+    const calls3 = await (await fetch(AI + '/calls')).json();
+    const pd = calls3.filter((c) => c.kind === 'pauta' && c.prompt.includes('reunião dAIly')).pop(), fd = calls3.filter((c) => c.kind === 'falas' && c.prompt.includes('reunião dAIly')).pop();
+    check(pd && /EXCLUSIVAMENTE o repertório/.test(pd.prompt) && pd.prompt.includes('Ticket médio') && /"lacunas"/.test(pd.prompt), 'pauta da reunião só com o repertório, com lacunas no lugar de suposições');
+    check(fd && fd.prompt.includes('TEMA CENTRAL EM DEBATE: viabilidade') && /REPERTÓRIO \(a ÚNICA base/.test(fd.prompt) && /estou dentro/.test(fd.prompt) && /lente de Finanças/.test(fd.prompt), 'falas da banca: tema central, repertório como única base, lentes e pareceres');
+    // mão levantada com dado novo
+    const mao = await a.evaluate(async (id) => {
+      const ch = chans.find((x) => x.id === id), ls = replyLines(ch, { type: 'hand', text: 'DADO-MAO-777: aluguel de 15 mil por unidade', to: 'all', u: 'root' });
+      const r = await ls[1].p;
+      return { ack: ls[0].t, wait: ls[1].k, nota: ch.src.notes.includes('DADO-MAO-777'), r: r && r.map((L) => L.w.name + ': ' + L.t) };
+    }, dsala.id);
+    const cm = (await (await fetch(AI + '/calls')).json()).filter((c) => c.kind === 'resposta').pop();
+    check(/Mão levantada: root/.test(mao.ack) && mao.wait === 'wait' && mao.nota, 'mão levantada: mediação anuncia e o dado entra no repertório');
+    check(cm && /levantou a mão/.test(cm.prompt) && cm.prompt.includes('DADO-MAO-777') && mao.r && mao.r.length === 2, 'a banca responde ao dado pela IA');
+    // pergunta direcionada a um analista
+    const dir = await a.evaluate(async (id) => {
+      const ch = chans.find((x) => x.id === id), alvo = ch.cast.find((x) => x.area === 'Risco e regulação');
+      const ls = replyLines(ch, { type: 'ask', text: 'PERG-DIR: qual o maior risco?', to: alvo.id, u: 'root' });
+      const r = await ls[1].p;
+      return { alvo: alvo.name, ack: ls[0].t, quem: r && r[0].w.name };
+    }, dsala.id);
+    check(dir.ack.includes('para ' + dir.alvo) && dir.quem === dir.alvo, 'pergunta direcionada: responde o analista escolhido (' + dir.alvo + ')');
+  }
+  if (AI) {
+    // com a reunião rodando: a mão levantada pausa a fila, espera a IA e coloca as respostas no ar
+    const noAr = await a.evaluate((id) => new Promise((res) => {
+      const ch = chans.find((x) => x.id === id), vistos = [];
+      Bus.l.push((e) => { vistos.push(e.t); if (/IA mediação retoma/.test(e.t)) { stop(); res(vistos); } });
+      Q.push({ type: 'hand', text: 'DADO-AO-VIVO-55', to: 'all', u: 'root' });
+      start(ch, false);
+      setTimeout(() => { stop(); res(vistos); }, 40000);
+    }), dsala.id);
+    const iA = noAr.findIndex((t) => /Mão levantada: root/.test(t)), iR = noAr.findIndex((t) => /IA responde/.test(t)), iM = noAr.findIndex((t) => /IA mediação retoma/.test(t));
+    check(iA >= 0 && iR > iA && iM > iR, 'ao vivo: anúncio da mão levantada, resposta da IA e retomada, nessa ordem');
+  }
+  // sem IA, a resposta à mão levantada também não inventa nada
+  const semIA = await a.evaluate((id) => { const ch = chans.find((x) => x.id === id), k = SMP; SMP = null; const ls = replyLines(ch, { type: 'hand', text: 'outro dado', to: 'all', u: 'root' }); SMP = k; return ls.map((L) => L.k + ':' + L.t); }, dsala.id);
+  check(semIA.length >= 2 && semIA.every((t) => t.startsWith('say:')) && semIA.slice(1).every((t) => /Considerando o dado trazido/.test(t)), 'sem IA, a banca registra o dado e responde sem inventar');
+  await a.evaluate(() => { location.hash = ''; });
+  await a.click('[data-kind=radia]');
 
   // 5b) troca de senha pela interface
   const ctxC = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });

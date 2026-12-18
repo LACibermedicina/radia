@@ -16,6 +16,8 @@
 - `db-shim.js`: imita `window.claude.use('db' | 'sample')` da plataforma original e acrescenta `DB.auth`. O app usa login no servidor quando `SRV()` é verdadeiro; sem servidor, usa o login local antigo (não remova esse caminho).
 - `deploy/install-vps.sh` (instalação), `deploy/update.sh` (atualização automática) e `deploy/sync-ai-keys.sh` (copia só as chaves de IA do APPET, em `/opt/appet/server/.env`).
 - IA: `lib/ai.js` tenta Gemini → Pollinations → Claude → OpenAI (`RADIA_AI_ORDER`). As falas ficam em `js/14-falas-ia.js`. O tom padrão é sério e aprofundado (`ch.tom !== "leve"`); mantenha esse padrão.
+- Perfis: `ch.kind` é `"radia"` (podcast) ou `"daily"` (reunião de analistas-investidores). Está em `js/15-perfis-daily.js`: seletor da home, `mkDaily`, cenário `buildDaily`, roteiro `segDaily` e textos de tela em `stageKind`. Convidados sugeridos pela IA, mão levantada e respostas às perguntas ficam em `js/16-convidados-mao.js` (`replyLines`; a linha `k: "wait"` segura a fila até a IA responder).
+- Tema central (`ch.central`) e repertório estrito (`ch.strict !== false`, padrão) valem nos dois perfis: a IA não pode trazer conceitos ou argumentos de fora do repertório.
 - Toda permissão nova precisa ser conferida em `lib/rules.js`, nunca só no navegador, e ganhar teste em `test/server.test.js`.
 
 ## Idioma

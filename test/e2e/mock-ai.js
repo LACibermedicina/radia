@@ -12,7 +12,16 @@ http.createServer((req, res) => {
     if (req.url === '/calls') { res.end(JSON.stringify(calls)); return; }
     const j = JSON.parse(b), p = j.messages[0].content;
     let kind, out;
-    if (/^Monte a pauta/.test(p)) {
+    const elenco = [...p.matchAll(/^- (.+?) \(/gm)].map((m) => m[1]);
+    if (/^Sugira \d+ convidados/.test(p)) {
+      kind = 'convidados';
+      out = [{ nome: 'Renata Quaresma', icone: '🧑‍⚕️', area: 'Gestão de clínicas', lente: 'custos e operação de clínicas', perfil: 'Médica gestora com experiência em redes de atendimento.', contribuicao: 'Traz a visão operacional.' }, { nome: 'Igor Penna', icone: '💼', area: 'Investimento-anjo', lente: 'tese de investimento e retorno', perfil: 'Investidor-anjo cético.', contribuicao: 'Questiona o retorno.' }];
+    } else if (/INTERVENÇÃO:/.test(p)) {
+      kind = 'resposta';
+      const alvo = (p.match(/diretamente para (.+?): "/) || [])[1];
+      const med = (p.match(/A mediação \((.+?)\)/) || [])[1];
+      out = [{ quem: alvo || elenco[1], texto: 'IA responde pela sua lente.' }, { quem: med, texto: 'IA mediação retoma a pauta.' }];
+    } else if (/^Monte a pauta/.test(p)) {
       kind = 'pauta';
       out = { resumo: 'Resumo de teste do tema.', partes: ['Contexto', 'Evidências', 'Na prática', 'Mitos', 'Debate', 'Futuro'].map((t, i) => ({ titulo: 'Parte ' + (i + 1) + ': ' + t, pontos: ['ponto ' + (i + 1) + 'a', 'ponto ' + (i + 1) + 'b'] })) };
     } else {

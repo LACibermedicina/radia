@@ -1117,3 +1117,7 @@ body[data-gfx=toon] {
 body[data-gfx=noir] canvas {
   filter: grayscale(1) contrast(1.15);
 }
+/* perfis: seletor na tela inicial e destaque da sala dAIly */
+.kinds button{flex:1}
+.kinds button.on{outline:2px solid currentColor}
+body[data-kind=daily] #top .live{color:#7dd3fc}

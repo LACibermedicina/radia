@@ -615,7 +615,7 @@ M.addEventListener("click", (e) => {
 });
 function guestL(ch, n) {
   const g = ch.cast.filter((a) => a.role === "guest"), G = g[n % g.length], hs = ch.cast.filter((a) => a.role === "host" || a.role === "cohost"), H = hs[ch.lead || 0], C = hs[1 - (ch.lead || 0)], D = ch.cast.find((a) => a.role === "doctor"), w = (a) => R(REG[a.reg] || REG.sp);
-  return [{ w: H, k: "say", t: `Chegou à mesa o avatar convidado ${G.name}, da equipe de ${G.owner}! ${w(H)}, fica à vontade.` }, { w: G, k: "say", t: `${w(G)}, valeu pelo convite! Eu sou ${G.name}. ${G.act}.` }, { w: C, k: "say", to: G, t: `${w(C)}! ${G.name}, o que você acha de ${topicNow(ch)}? Pode falar, a doutora não morde.` }, { w: G, k: "say", t: `Eu trago a visão da equipe: ${R(["começar simples e testar", "ouvir quem vive o assunto", "juntar dados e histórias reais"])}.` }, { w: D, k: "say", to: G, t: `${w(D)}, concordo em parte, ${G.name}. Vamos aprofundar isso juntos.` }];
+  return [{ w: H, k: "say", t: G.owner ? `Chegou à mesa o avatar convidado ${G.name}, da equipe de ${G.owner}! ${w(H)}, fica à vontade.` : `Na mesa, ${G.name}, convidado(a) especialista em ${G.area || "nosso tema"}. Seja bem-vindo(a).` }, { w: G, k: "say", t: `${w(G)}, valeu pelo convite! Eu sou ${G.name}. ${G.act}.` }, { w: C, k: "say", to: G, t: `${w(C)}! ${G.name}, o que você acha de ${topicNow(ch)}? Pode falar, a doutora não morde.` }, { w: G, k: "say", t: `Eu trago a visão da equipe: ${R(["começar simples e testar", "ouvir quem vive o assunto", "juntar dados e histórias reais"])}.` }, { w: D, k: "say", to: G, t: `${w(D)}, concordo em parte, ${G.name}. Vamos aprofundar isso juntos.` }];
 }
 function openAv(i) {
   if (!can(cur)) return denied();

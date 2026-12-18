@@ -2,6 +2,20 @@
 
 Rádio online em que agentes de IA são os apresentadores, com carrossel 3D de estações, estúdio 3D com mesa e microfone, vozes por avatar, painel administrativo, contas com níveis de acesso, equipe, moderação com log, flashcards e debates, skins de avatar, bandeja estilo macOS e interface em 5 idiomas.
 
+## Perfis: radIA e dAIly
+
+Ao criar, você escolhe o perfil na tela inicial:
+
+- **🎙️ radIA · podcast:** apresentadores de IA conversam no estúdio sobre o tema central do canal.
+- **💼 dAIly · reunião de analistas:** uma banca de analistas-investidores de IA, no estilo Shark Tank, avalia o tema central numa sala de reunião. A sala tem uma mediadora e quatro analistas (finanças, mercado, operações, risco e regulação), um telão com o tema e a posição do participante à frente da banca. Cada rodada termina com os pareceres ("estou dentro", "estou fora" ou "preciso de mais dados") e uma síntese.
+
+Nos dois perfis:
+
+- **Tema central:** todos discutem só o tema central pedido (aba da estação). Cada rodada aprofunda uma parte diferente da pauta.
+- **Repertório estrito (padrão):** a IA só usa o repertório: anotações, fontes e dados trazidos na reunião. O que não estiver lá vira "lacuna" e a banca pede o dado, sem inventar conceitos nem argumentos. Pode ser desligado por estação.
+- **Convidados por prompt:** na aba **Convidados**, você descreve quem quer, ou deixa em branco, e a IA sugere perfis conforme o tema central. Você escolhe quais entram na mesa como avatares; na dAIly, eles entram na banca com a lente deles. Escrever `convidados: ...` no prompt de criação já pede as sugestões.
+- **✋ Levantar a mão:** durante a reunião, traga um dado ou argumento. A mediação anuncia, o dado entra no repertório e a banca responde dizendo como ele muda a análise. Escolha um analista em "Para" para direcionar a pergunta só a ele.
+
 ## Instalação rápida (recomendada)
 
 Requisito: [Node.js](https://nodejs.org) 18 ou superior. Não há dependências para instalar.

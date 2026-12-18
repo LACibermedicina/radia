@@ -4,7 +4,7 @@ const { spawn } = require('child_process'), fs = require('fs'), os = require('os
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'radia-e2e-')), PORT = 18099, AIPORT = 19555;
 const procs = [];
 const up = (args, env) => { const p = spawn(process.execPath, args, { env: { ...process.env, ...env }, stdio: 'ignore' }); procs.push(p); return p; };
-const cleanup = () => { procs.forEach((p) => p.kill()); fs.rmSync(DATA, { recursive: true, force: true }); };
+const cleanup = () => { procs.forEach((p) => p.kill()); try { fs.rmSync(DATA, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { /* pasta temporária: o sistema limpa depois */ } };
 up([path.join(__dirname, 'mock-ai.js'), String(AIPORT)]);
 up([path.join(__dirname, '..', '..', 'server.js')], { PORT: String(PORT), HOST: '127.0.0.1', RADIA_DATA: DATA, RADIA_NO_VENDOR: '1', POLLINATIONS_BASE_URL: 'http://127.0.0.1:' + AIPORT + '/v1', POLLINATIONS_API_KEY: 'teste', GEMINI_API_KEY: '', RADIA_AI_BASE_URL: '', OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '', RADIA_ROOT_PASSWORD: '' });
 setTimeout(() => {

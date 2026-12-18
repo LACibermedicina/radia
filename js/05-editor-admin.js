@@ -1,6 +1,6 @@
 /* editor / instalação / administração */
 let ed = null, tab = 0;
-const TABS = ["Estação", "Avatares", "Repertório", "Anúncios", "Pacote", "Importar", "Equipe", "Visual"];
+const TABS = ["Estação", "Avatares", "Repertório", "Anúncios", "Pacote", "Importar", "Equipe", "Visual", "Convidados"];
 function openEditor(ch, fresh) {
   if (!can(ch)) return denied();
   ed = ch;
@@ -13,7 +13,7 @@ const F = (k, v, l, ty) => `<label>${l}</label>${ty == "ta" ? `<textarea data-k=
 function rEd(fresh) {
   const c = ed, V = voices();
   let b = "";
-  if (tab == 0) b = F("name", c.name, "Nome da estação") + F("niche", c.niche, "Nicho") + `<label>Apresentador principal</label><select data-k="lead" data-n="1"><option value="0" ${c.lead ? "" : "selected"}>${esc(c.cast[0].name)}</option><option value="1" ${c.lead ? "selected" : ""}>${esc(c.cast[1].name)}</option></select><label><input type="checkbox" data-k="pub" ${c.pub ? "checked" : ""}> canal público</label><label>Tom das falas (IA)</label><select data-k="tom"><option value="serio" ${c.tom !== "leve" ? "selected" : ""}>Sério e aprofundado</option><option value="leve" ${c.tom === "leve" ? "selected" : ""}>Descontraído, com humor</option></select><p class="mu">Prompt original: ${esc(c.prompt)}</p><button class='g' data-a='th'>🎭 Adaptar elenco ao tema</button>`;
+  if (tab == 0) b = `<p class="mu">Perfil: <b>${isDaily(c) ? "💼 dAIly · reunião de analistas-investidores" : "🎙️ radIA · podcast"}</b></p>` + F("name", c.name, isDaily(c) ? "Nome da sala" : "Nome da estação") + F("central", c.central || "", "Tema central (todos discutem só isto; vazio = segue o quadro do dia)") + `<label><input type="checkbox" data-k="strict" ${c.strict !== false ? "checked" : ""}> Usar somente o repertório (nenhum argumento ou conceito de fora)</label>` + F("niche", c.niche, "Nicho") + `<label>Apresentador principal</label><select data-k="lead" data-n="1"><option value="0" ${c.lead ? "" : "selected"}>${esc(c.cast[0].name)}</option><option value="1" ${c.lead ? "selected" : ""}>${esc(c.cast[1].name)}</option></select><label><input type="checkbox" data-k="pub" ${c.pub ? "checked" : ""}> canal público</label><label>Tom das falas (IA)</label><select data-k="tom"><option value="serio" ${c.tom !== "leve" ? "selected" : ""}>Sério e aprofundado</option><option value="leve" ${c.tom === "leve" ? "selected" : ""}>Descontraído, com humor</option></select><p class="mu">Prompt original: ${esc(c.prompt)}</p><button class='g' data-a='th'>🎭 Adaptar elenco ao tema</button>`;
   if (tab == 1) b = `<p class="mu">${V.length ? `${V.length} vozes pt-BR no seu aparelho, as mais naturais primeiro.` : "Nenhuma voz pt-BR encontrada; o navegador usa a padrão."}</p>` + c.cast.map((a, i) => `<details ${i === edAv ? "open" : ""}><summary>${esc(a.icon)} ${esc(a.name)} <span class="mu">${a.role}</span></summary>${F(`cast.${i}.name`, a.name, "Nome")}${F(`cast.${i}.icon`, a.icon, "Ícone (emoji)")}${F(`cast.${i}.trait`, a.trait, "Característica", "ta")}${F(`cast.${i}.psy`, a.psy, "Perfil psicológico")}
    <label>Sotaque e gírias</label><select data-k="cast.${i}.reg">${Object.keys(RN).map((k) => `<option value="${k}" ${a.reg == k ? "selected" : ""}>${RN[k]}</option>`).join("")}</select>
    <label>Voz</label><select data-k="cast.${i}.v"><option value="">Automática</option>${V.map((v) => `<option ${a.v == v.name ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>
@@ -26,6 +26,7 @@ function rEd(fresh) {
   if (tab == 1) b = avUI();
   if (tab == 6) b = teamUI();
   if (tab == 7) b = visUI();
+  if (tab == 8) b = guestUI();
   $("#mb").innerHTML = `<h2>${fresh ? "Instalar estação" : "Administração do canal"}</h2><div class="row">${TABS.map((t, i) => `<button class="g ${i == tab ? "on" : ""}" data-a="tab" data-i="${i}">${t}</button>`).join("")}</div><div style="margin-top:10px">${b}</div><div class="row"><button data-a="go">${fresh ? "Instalar e ir ao ar" : "Salvar e ir ao ar"}</button><button class="g" data-a="close">Fechar</button></div>`;
 }
 const M = $("#modal");
@@ -107,6 +108,14 @@ $("#go").onclick = () => {
   $("#pi").value = "";
   buildHome();
   openEditor(c, true);
+  // convidados descritos no prompt ("convidados: ..."): abre a aba e já pede as sugestões
+  const cv = convidadosDe(p);
+  if (cv) {
+    c.convDesc = cv;
+    tab = 8;
+    rEd(true);
+    sugerir(c);
+  }
 };
 $("#back").onclick = () => {
   location.hash = "";

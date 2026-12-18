@@ -66,6 +66,7 @@ function buildStage(ch) {
   clearLabels();
   stg.clear();
   A = {};
+  if (isDaily(ch)) return buildDaily(ch); // sala de reunião dAIly
   const n = ch.cast.length;
   const tb = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.18, 48), new THREE.MeshStandardMaterial({ color: 7031343, roughness: 0.6 }));
   tb.position.y = -0.5;
@@ -199,9 +200,10 @@ function openStage(ch, admin) {
     start(ch, false);
   } else {
     const td = (/* @__PURE__ */ new Date()).getDay();
-    p.innerHTML = `<div id="cap" style="font-size:16px;min-height:64px"><span class="mu">Toque em “Entrar no ar” para ouvir a mesa de radialistas.</span></div><div>${ch.sched.map((s) => `<span class="chip ${s.d === td ? "on" : ""}">${DN[s.d]} ${s.h}h</span>`).join("")}</div><p class="mu">Agora: ${esc(topicNow(ch))}</p><div id="tr"></div>`;
+    p.innerHTML = `<div id="cap" style="font-size:16px;min-height:64px"><span class="mu">Toque em “Entrar no ar” para ouvir a mesa do podcast.</span></div><div>${ch.sched.map((s) => `<span class="chip ${s.d === td ? "on" : ""}">${DN[s.d]} ${s.h}h</span>`).join("")}</div><p class="mu">Agora: ${esc(topicNow(ch))}</p><div id="tr"></div>`;
     start(ch, false);
   }
+  stageKind(ch); // textos e botões conforme o perfil (radIA ou dAIly)
 }
 function hide() {
   $("#modal").style.display = "none";
